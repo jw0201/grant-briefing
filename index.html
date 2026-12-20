@@ -9,8 +9,8 @@
 <!--
   그랜트 브리핑 (가칭) — 1페이지 베타 모집 랜딩
   · 단일 HTML 파일 (외부 의존성 없음)
-  · 폼 전송: 스크립트의 ENDPOINT 변수에 Formspree 주소를 넣으면 실제 전송,
-    비어 있으면 데모 모달만 표시합니다.
+  · 폼 전송: 스크립트의 FORMSPREE_ENDPOINT에 Formspree 주소(https://formspree.io/f/...)를
+    넣으면 실제 전송, 비어 있으면 데모 모달만 표시합니다. (현재 미설정)
 -->
 <style>
   :root {
@@ -1508,11 +1508,12 @@
         <p class="form-intro"><span class="req" aria-hidden="true">*</span> 표시는 필수 입력입니다.</p>
 
         <!--
-          실제 전송을 연결할 때:
-          1) form 태그에 action="https://formspree.io/f/XXXXXXX" method="POST" 추가
-          2) 아래 스크립트의 ENDPOINT 변수에 같은 주소 입력
+          Formspree 연동:
+          1) Formspree(https://formspree.io)에서 폼을 만들고 엔드포인트(https://formspree.io/f/xxxxxxxx)를 발급받습니다.
+          2) 아래 스크립트의 FORMSPREE_ENDPOINT 변수에 그 주소를 넣습니다.
         -->
         <form id="betaForm" novalidate>
+          <input type="hidden" name="_subject" value="[그랜트 브리핑] 2주 무료 베타 신청">
           <div class="field">
             <label for="company">회사명 <span class="req" aria-hidden="true">*</span></label>
             <input class="input" type="text" id="company" name="company" placeholder="예: 코젤라 / 1인 사업자면 상호" autocomplete="organization" required maxlength="60">
@@ -1628,11 +1629,16 @@
 (function () {
   "use strict";
 
-  /* 실제 전송: Formspree 주소를 여기에 넣으면 fetch로 전송합니다. 비워 두면 데모 모달만 표시. */
-  var ENDPOINT = "";
+  /* ============================================================
+     Formspree 연동 지점 (미설정 상태)
+     Formspree 대시보드에서 발급받은 폼 주소(예: "https://formspree.io/f/xxxxxxxx")를
+     아래 FORMSPREE_ENDPOINT에 넣으면 실제 전송이 켜집니다.
+     비워 두면 데모 모드(실제 전송 없음)로 동작합니다.
+     ============================================================ */
+  const FORMSPREE_ENDPOINT = "";
 
   var demoNote = document.getElementById("demoNote");
-  if (demoNote) { demoNote.hidden = !!ENDPOINT; }
+  if (demoNote) { demoNote.hidden = !!FORMSPREE_ENDPOINT; }
 
   /* 1) 오늘자 샘플 필터 */
   var chips = document.querySelectorAll(".chip");
@@ -1726,6 +1732,7 @@
 
     var checked = form.querySelectorAll('input[name="interest"]:checked');
     if (checked.length === 0) {
+      interestError.textContent = "관심 분야를 하나 이상 선택해 주세요.";
       interestError.hidden = false;
       return;
     }
@@ -1755,24 +1762,41 @@
       contact: contact
     };
 
-    if (ENDPOINT) {
+    if (FORMSPREE_ENDPOINT) {
       var submitBtn = form.querySelector('button[type="submit"]');
+      var submitLabel = submitBtn.textContent;
       submitBtn.disabled = true;
       submitBtn.textContent = "신청 중…";
-      fetch(ENDPOINT, {
+
+      var payload = new FormData(form);
+      if (emailOk) { payload.append("_replyto", contact); }
+
+      fetch(FORMSPREE_ENDPOINT, {
         method: "POST",
-        body: new FormData(form),
-        headers: { "Accept": "application/json" }
+        headers: { "Accept": "application/json" },
+        body: payload
       }).then(function (res) {
-        if (!res.ok) { throw new Error("submit failed"); }
+        return res.json().catch(function () { return {}; }).then(function (body) {
+          if (!res.ok) {
+            var err = new Error("formspree submit failed");
+            err.body = body;
+            throw err;
+          }
+          return body;
+        });
+      }).then(function () {
         openModal(data);
         resetFormUI();
-      }).catch(function () {
-        interestError.textContent = "전송에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+      }).catch(function (err) {
+        var detail = "";
+        if (err && err.body && Array.isArray(err.body.errors)) {
+          detail = err.body.errors.map(function (item) { return item.message; }).filter(Boolean).join(" ");
+        }
+        interestError.textContent = "전송에 실패했습니다. 잠시 후 다시 시도해 주세요." + (detail ? " (" + detail + ")" : "");
         interestError.hidden = false;
       }).then(function () {
         submitBtn.disabled = false;
-        submitBtn.textContent = "2주 무료 베타 신청하기";
+        submitBtn.textContent = submitLabel;
       });
     } else {
       openModal(data);
