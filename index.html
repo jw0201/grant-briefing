@@ -10,7 +10,7 @@
   그랜트 브리핑 (가칭) — 1페이지 베타 모집 랜딩
   · 단일 HTML 파일 (외부 의존성 없음)
   · 폼 전송: 스크립트의 FORMSPREE_ENDPOINT에 Formspree 주소(https://formspree.io/f/...)를
-    넣으면 실제 전송, 비어 있으면 데모 모달만 표시합니다. (현재 미설정)
+    넣으면 실제 전송, 비어 있으면 데모 모달만 표시합니다.
 -->
 <style>
   :root {
@@ -1630,12 +1630,11 @@
   "use strict";
 
   /* ============================================================
-     Formspree 연동 지점 (미설정 상태)
-     Formspree 대시보드에서 발급받은 폼 주소(예: "https://formspree.io/f/xxxxxxxx")를
-     아래 FORMSPREE_ENDPOINT에 넣으면 실제 전송이 켜집니다.
+     Formspree 연동 지점 (연결됨)
+     Formspree 대시보드에서 발급받은 폼 주소가 설정되어 실제 전송으로 동작합니다.
      비워 두면 데모 모드(실제 전송 없음)로 동작합니다.
      ============================================================ */
-  const FORMSPREE_ENDPOINT = "";
+  const FORMSPREE_ENDPOINT = "https://formspree.io/f/xoewkvao";
 
   var demoNote = document.getElementById("demoNote");
   if (demoNote) { demoNote.hidden = !!FORMSPREE_ENDPOINT; }
